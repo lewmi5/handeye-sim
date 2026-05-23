@@ -4,7 +4,7 @@ import numpy as np
 import mujoco
 import mujoco.viewer
 
-from camcalib import utils
+from handeye_sim import utils
 
 _JOINT_NAMES: list[str] = [
     "shoulder_pan_joint",
@@ -238,15 +238,15 @@ class RobotController:
 
         # Camera cycle: -1 = free, followed by every model camera id.
         cam_cycle: list[int] = [-1, *range(self._model.ncam)]
-        cycle_idx = [0]
-        viewer_ref: list = [None]
+        cycle_idx = 0
+        viewer: object = None
 
         def step_camera(direction: int) -> None:
-            viewer = viewer_ref[0]
+            nonlocal cycle_idx
             if viewer is None or len(cam_cycle) <= 1:
                 return
-            cycle_idx[0] = (cycle_idx[0] + direction) % len(cam_cycle)
-            sel = cam_cycle[cycle_idx[0]]
+            cycle_idx = (cycle_idx + direction) % len(cam_cycle)
+            sel = cam_cycle[cycle_idx]
             if sel < 0:
                 viewer.cam.type = mujoco.mjtCamera.mjCAMERA_FREE
             else:
@@ -264,7 +264,6 @@ class RobotController:
                 key_callback(keycode)
 
         with mujoco.viewer.launch_passive(self._model, self._data, key_callback=on_key) as viewer:
-            viewer_ref[0] = viewer
             while viewer.is_running():
                 target_pos = self._data.mocap_pos[self._mocap_id].copy()
                 target_quat = self._data.mocap_quat[self._mocap_id].copy()

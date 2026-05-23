@@ -3,21 +3,12 @@
 The red sphere marks the IK target. Move and rotate it with the keyboard to
 drive the robot end-effector (TCP) in real time via full 6-DOF inverse kinematics.
 
-Keyboard controls (viewer window must have focus):
-  Arrow keys        — translate target in X / Y (world frame)
-  Page Up / Down    — translate target in Z (world frame)
-  Numpad 9 / 7      — translate target up / down in world Z
-  Numpad 5 / 8      — rotate target around world X (+ / -)
-  Numpad 4 / 6      — rotate target around world Z (+ / -)
-  U / O             — rotate target around world Y (+ / -)
-  [ / ]             — cycle through cameras (free / cam_0 / cam_1)
-  Space             — capture frame from each camera, save TCP pose
-  Close window      — exit
-
 Usage:
     uv run scripts/simulate.py
     uv run scripts/simulate.py --seed 42
     uv run scripts/simulate.py --seed 42 --board-config configs/board.json
+
+See _CONTROLS_HELP below for the runtime key bindings.
 """
 
 from __future__ import annotations
@@ -31,9 +22,9 @@ import cv2
 import mujoco
 import numpy as np
 
-from camcalib import BoardConfig, CameraConfig, RobotController, SceneRandomizer, SpatialBounds
-from camcalib import utils
-from camcalib.types import CameraPose
+from handeye_sim import BoardConfig, CameraConfig, RobotController, SceneRandomizer, SpatialBounds
+from handeye_sim import utils
+from handeye_sim.types import CameraPose
 
 PROJECT_ROOT = Path(__file__).parent.parent
 SCENE_PATH = PROJECT_ROOT / "src" / "scenes" / "scene.xml"
@@ -59,6 +50,18 @@ _GLFW_KEY_KP_9 = 329
 
 _POS_STEP = 0.05  # m per keypress
 _ROT_STEP = np.deg2rad(5.0)  # rad per keypress
+
+_CONTROLS_HELP = """\
+Viewer controls (window must have focus):
+  Arrow keys      — translate TCP target in X / Y (world frame)
+  Page Up / Down  — translate TCP target in Z (world frame)
+  Numpad 9 / 7    — translate TCP target up / down in world Z
+  Numpad 5 / 8    — rotate around world X (+ / -)
+  Numpad 4 / 6    — rotate around world Z (+ / -)
+  U / O           — rotate around world Y (+ / -)
+  [ / ]           — cycle through cameras (free / cam_0 / cam_1)
+  Space           — capture frame from each camera, save TCP pose
+  Close window    — exit"""
 
 _POS_DELTA: dict[int, np.ndarray] = {
     _GLFW_KEY_RIGHT:     np.array([ _POS_STEP,  0.0,        0.0]),
@@ -276,16 +279,7 @@ def main() -> None:
         resolution=camera_cfg.resolution,
     )
 
-    print("\nViewer controls (window must have focus):")
-    print("  Arrow keys      — translate TCP target in X / Y")
-    print("  Page Up / Down  — translate TCP target in Z")
-    print("  Numpad 9 / 7    — translate TCP target up / down in world Z")
-    print("  Numpad 5 / 8    — rotate around world X (+ / -)")
-    print("  Numpad 4 / 6    — rotate around world Z (+ / -)")
-    print("  U / O           — rotate around world Y (+ / -)")
-    print("  [ / ]           — cycle through cameras (free / cam_0 / cam_1)")
-    print("  Space           — capture frame from each camera, save TCP pose")
-    print("  Close window    — exit\n")
+    print(f"\n{_CONTROLS_HELP}\n")
 
     robot.run_ik_loop(
         key_callback=make_key_callback(robot, recorder),

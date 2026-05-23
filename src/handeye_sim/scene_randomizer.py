@@ -7,9 +7,9 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-from camcalib.board_randomizer import BoardRandomizer
-from camcalib.camera_randomizer import CameraRandomizer
-from camcalib.types import BoardConfig, BoardPose, CameraConfig, CameraPose, SpatialBounds
+from handeye_sim.board_randomizer import BoardRandomizer
+from handeye_sim.camera_randomizer import CameraRandomizer
+from handeye_sim.types import BoardConfig, BoardPose, CameraConfig, CameraPose, SpatialBounds
 
 
 class SceneRandomizer:
@@ -22,6 +22,9 @@ class SceneRandomizer:
     """
 
     _IK_TARGET_BODY = "ik_target"
+    # Initial spawn point for the IK-target mocap sphere. simulate.py overrides
+    # this immediately with the home TCP pose, so it only matters as a fallback.
+    _IK_TARGET_SPAWN_POS = (0.0, 0.5, 0.8)
     _TEXTURE_FILE = "_aruco_board_tex.png"
     _SCENE_TMP_FILE = "_scene_randomizer_tmp.xml"
     _ROBOT_TMP_FILE = "_robot_randomizer_tmp.xml"
@@ -121,7 +124,7 @@ class SceneRandomizer:
         ik_body = ET.SubElement(worldbody, "body", {
             "name": SceneRandomizer._IK_TARGET_BODY,
             "mocap": "true",
-            "pos": "0.0 0.5 0.8",
+            "pos": " ".join(f"{v}" for v in SceneRandomizer._IK_TARGET_SPAWN_POS),
         })
         ET.SubElement(ik_body, "geom", {
             "type": "sphere",

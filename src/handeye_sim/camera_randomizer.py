@@ -4,8 +4,8 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 
-from camcalib import utils
-from camcalib.types import CameraConfig, CameraPose
+from handeye_sim import utils
+from handeye_sim.types import CameraConfig, CameraPose
 
 # Quaternion that makes the camera look along the parent frame's +Z
 # (i.e., camera local -Z aligned with parent +Z). 180° rotation about +X.
@@ -76,7 +76,7 @@ class CameraRandomizer:
         if self._poses is None:
             raise RuntimeError("Call sample() before inject_into_robot().")
         cfg = self._config
-        mount = _find_body(robot_root, cfg.mount_body)
+        mount = utils.find_body(robot_root, cfg.mount_body)
         if mount is None:
             raise ValueError(
                 f"Mount body '{cfg.mount_body}' not found in robot XML — "
@@ -84,62 +84,27 @@ class CameraRandomizer:
             )
         # Sampled positions are in TCP frame; translate to mount-body frame
         # by adding the TCP site's local offset.
-        tcp_offset = _tcp_offset_in_mount(mount)
+        tcp_offset = utils.tcp_offset_in_mount(mount)
 
         res_x, res_y = cfg.resolution
         res = f"{res_x} {res_y}"
         for i, pose in enumerate(self._poses):
             p = pose.position + tcp_offset
-            q = pose.quaternion
             color = _CAMERA_COLORS[i] if i < len(_CAMERA_COLORS) else _FALLBACK_COLOR
             fovy_deg = float(np.degrees(2.0 * np.arctan(res_y / (2.0 * pose.focal_length))))
             ET.SubElement(mount, "camera", {
                 "name": pose.name,
-                "pos": _fmt_vec(p),
-                "quat": _fmt_vec(q),
+                "pos": utils.fmt_vec(p),
+                "quat": utils.fmt_vec(pose.quaternion),
                 "fovy": f"{fovy_deg:.6f}",
                 "resolution": res,
             })
-            ET.SubElement(mount, "geom", {
-                "name": f"{pose.name}_body",
-                "type": "box",
-                "pos": _fmt_vec(p),
-                "quat": _fmt_vec(q),
-                "size": "0.015 0.015 0.01",
-                "rgba": color,
-                "contype": "0",
-                "conaffinity": "0",
-            })
-            direction = -pose.rotation_matrix[:, 2]
-            end = p + _RAY_LENGTH * direction
-            ET.SubElement(mount, "geom", {
-                "name": f"{pose.name}_axis",
-                "type": "cylinder",
-                "fromto": f"{_fmt_vec(p)} {_fmt_vec(end)}",
-                "size": "0.002",
-                "rgba": color,
-                "contype": "0",
-                "conaffinity": "0",
-            })
-
-
-def _find_body(root: ET.Element, name: str) -> ET.Element | None:
-    for body in root.iter("body"):
-        if body.get("name") == name:
-            return body
-    return None
-
-
-def _tcp_offset_in_mount(mount: ET.Element) -> np.ndarray:
-    """Local position of the ``tcp`` site inside the mount body."""
-    for site in mount.findall("site"):
-        if site.get("name") == "tcp":
-            return np.array([float(v) for v in site.get("pos", "0 0 0").split()])
-    raise ValueError(
-        f"Mount body '{mount.get('name')}' has no child site named 'tcp' — "
-        f"cannot resolve TCP frame for camera placement."
-    )
-
-
-def _fmt_vec(v: np.ndarray) -> str:
-    return " ".join(f"{x:.6f}" for x in v)
+            utils.add_camera_visual_geoms(
+                mount,
+                name_prefix=pose.name,
+                position=p,
+                quaternion=pose.quaternion,
+                rotation_matrix=pose.rotation_matrix,
+                color=color,
+                ray_length=_RAY_LENGTH,
+            )

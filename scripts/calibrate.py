@@ -25,8 +25,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from camcalib import utils
-from camcalib.types import BoardConfig
+from handeye_sim import utils
+from handeye_sim.types import BoardConfig
 
 PROJECT_ROOT = Path(__file__).parent.parent
 DEFAULT_BOARD_CONFIG = PROJECT_ROOT / "configs" / "board.json"

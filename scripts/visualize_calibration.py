@@ -20,7 +20,7 @@ import mujoco
 import mujoco.viewer
 import numpy as np
 
-from camcalib import utils
+from handeye_sim import utils
 
 PROJECT_ROOT = Path(__file__).parent.parent
 ROBOT_XML_PATH = PROJECT_ROOT / "src" / "robots" / "universal_robots_ur10e" / "ur10e_with_tool.xml"
@@ -28,32 +28,9 @@ TOOL_BODY_NAME = "tool"
 TMP_XML_NAME = "_visualize_calibration_tmp.xml"
 
 _RAY_LENGTH = 0.15
-_CAM_BOX_SIZE = (0.015, 0.015, 0.01)
-_RAY_RADIUS = 0.002
 
 _GT_COLOR = "0.05 0.75 0.95 0.95"   # cyan  — cameras.json (ground truth)
 _EST_COLOR = "1.0 0.45 0.1 0.95"    # orange — calibration.json (estimated)
-
-
-def _fmt(v) -> str:
-    return " ".join(f"{x:.6f}" for x in v)
-
-
-def _find_body(root: ET.Element, name: str) -> ET.Element | None:
-    for body in root.iter("body"):
-        if body.get("name") == name:
-            return body
-    return None
-
-
-def _tcp_offset_in_mount(mount: ET.Element) -> np.ndarray:
-    for site in mount.findall("site"):
-        if site.get("name") == "tcp":
-            return np.array([float(v) for v in site.get("pos", "0 0 0").split()])
-    raise ValueError(
-        f"Mount body '{mount.get('name')}' has no child site named 'tcp' — "
-        f"cannot resolve TCP frame for camera placement."
-    )
 
 
 def _inject_camera_geoms(
@@ -64,32 +41,18 @@ def _inject_camera_geoms(
     tcp_offset: np.ndarray,
 ) -> None:
     """Append a box + optical-axis ray for each camera to the mount body."""
-    sx, sy, sz = _CAM_BOX_SIZE
     for cam in cameras:
         pos_tcp = np.asarray(cam["position_in_tcp"], dtype=float)
         quat = np.asarray(cam["quaternion_in_tcp"], dtype=float)
-        p = pos_tcp + tcp_offset
-        R = utils.quat_to_rotation_matrix(quat)
-        end = p + _RAY_LENGTH * (-R[:, 2])
-        ET.SubElement(mount, "geom", {
-            "name": f"{name_prefix}_{cam['name']}_body",
-            "type": "box",
-            "pos": _fmt(p),
-            "quat": _fmt(quat),
-            "size": f"{sx} {sy} {sz}",
-            "rgba": color,
-            "contype": "0",
-            "conaffinity": "0",
-        })
-        ET.SubElement(mount, "geom", {
-            "name": f"{name_prefix}_{cam['name']}_axis",
-            "type": "cylinder",
-            "fromto": f"{_fmt(p)} {_fmt(end)}",
-            "size": str(_RAY_RADIUS),
-            "rgba": color,
-            "contype": "0",
-            "conaffinity": "0",
-        })
+        utils.add_camera_visual_geoms(
+            mount,
+            name_prefix=f"{name_prefix}_{cam['name']}",
+            position=pos_tcp + tcp_offset,
+            quaternion=quat,
+            rotation_matrix=utils.quat_to_rotation_matrix(quat),
+            color=color,
+            ray_length=_RAY_LENGTH,
+        )
 
 
 def _quat_angle_error_deg(q_a, q_b) -> float:
@@ -140,10 +103,10 @@ def main() -> None:
     # Parse robot XML, inject both camera sets into the tool body.
     tree = ET.parse(ROBOT_XML_PATH)
     root = tree.getroot()
-    mount = _find_body(root, TOOL_BODY_NAME)
+    mount = utils.find_body(root, TOOL_BODY_NAME)
     if mount is None:
         raise SystemExit(f"Tool body '{TOOL_BODY_NAME}' not found in {ROBOT_XML_PATH}")
-    tcp_offset = _tcp_offset_in_mount(mount)
+    tcp_offset = utils.tcp_offset_in_mount(mount)
     _inject_camera_geoms(mount, "gt", gt, _GT_COLOR, tcp_offset)
     _inject_camera_geoms(mount, "est", est, _EST_COLOR, tcp_offset)
 

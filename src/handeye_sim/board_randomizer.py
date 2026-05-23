@@ -6,8 +6,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from camcalib import utils
-from camcalib.types import BoardConfig, BoardPose, SpatialBounds
+from handeye_sim import utils
+from handeye_sim.types import BoardConfig, BoardPose, SpatialBounds
 
 
 class BoardRandomizer:
@@ -44,6 +44,8 @@ class BoardRandomizer:
             # Base orientation: board +Z normal faces the world origin.
             z_axis = -pos / np.linalg.norm(pos)
             up = np.array([0.0, 0.0, 1.0])
+            # If z_axis is nearly parallel to world-up, cross(up, z_axis) is
+            # near-zero and the frame is ill-defined — fall back to world-X.
             if abs(np.dot(z_axis, up)) > 0.9:
                 up = np.array([1.0, 0.0, 0.0])
             x_axis = np.cross(up, z_axis)

@@ -1,7 +1,7 @@
 [project]
-name = "camcalib"
+name = "handeye-sim"
 version = "0.1.0"
-description = "Add your description here"
+description = "Simulated eye-in-hand camera calibration for a UR10e in MuJoCo"
 readme = "README.md"
 authors = [
     { name = "Michal Lewandowski", email = "ms.lewandows@student.uw.edu.pl" }
