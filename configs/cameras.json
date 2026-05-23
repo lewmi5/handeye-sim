@@ -1,0 +1,10 @@
+{
+  "count": 2,
+  "mount_body": "tool",
+  "resolution": [320, 240],
+  "focal_length_bounds": [700, 800],
+  "x_offset_bounds": [0.05, 0.1],
+  "y_bounds": [0, 0],
+  "z_bounds": [-0.27, -0.14],
+  "max_rotation_deg": 30.0
+}

@@ -11,3 +11,6 @@ wheels/
 
 # Robot repo files
 /mujoco_menagerie
+
+# Results
+/results

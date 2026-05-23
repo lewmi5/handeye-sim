@@ -1,5 +1,5 @@
 <mujoco model="ur10e scene">
-  <include file="../robots/universal_robots_ur10e/ur10e.xml"/>
+  <include file="../robots/universal_robots_ur10e/ur10e_with_tool.xml"/>
   <compiler meshdir="../robots/universal_robots_ur10e/assets"/>
 
   <statistic center="0.4 0 0.4" extent="1"/>
